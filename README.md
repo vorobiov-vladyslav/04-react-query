@@ -1,0 +1,142 @@
+# 04-react-query
+
+Homework #4 — **React Movies with TanStack Query and pagination** for the GoIT course
+«ІПЗ_5 семестр_React та клієнтська SPA-архітектура».
+
+Assignment page: <https://www.edu.goit.global/learn/43602176/49129355/53932419/homework>
+(deadline 3 December 2026, 23:45 Europe/Kyiv).
+
+## Task
+
+The HW3 movie search app is refactored to load TMDB search results through TanStack Query and to
+paginate them with React Paginate.
+
+- `src/main.tsx` owns the `QueryClient` and wraps the app in `QueryClientProvider`.
+- `App` keeps only the submitted query, the 1-based page and the selected movie in React state. The
+  request data, loading and error states come from `useQuery`.
+- The query key is `['movies', query, page]`; `fetchMovies` receives the `page` parameter and returns
+  the typed TMDB response, including `total_pages`.
+- React Paginate receives `pageCount`, `pageRangeDisplayed={5}`, `marginPagesDisplayed={1}`,
+  `onPageChange`, `forcePage`, `containerClassName`, `activeClassName`, `nextLabel="→"` and
+  `previousLabel="←"`.
+- Pagination renders only when `total_pages > 1`. Its styles live in `App.module.css`.
+- A different search always resets to page 1 and never displays the previous query's films while the
+  new request is pending.
+- A failed request shows `ErrorMessage`; a successful empty response shows the
+  `No movies found for your request.` toast.
+- Submitting the same query again refetches it, including immediately after a visible API failure.
+
+The API read token is provided through `VITE_TMDB_TOKEN`; it is never hardcoded. TMDB can return
+`null` for `poster_path`/`backdrop_path`, in which case local placeholders are rendered.
+
+## Required structure
+
+```text
+src/
+  components/
+    App/            App.tsx, App.module.css, App.test.tsx
+    SearchBar/      SearchBar.tsx, SearchBar.module.css, SearchBar.test.tsx
+    MovieGrid/      MovieGrid.tsx, MovieGrid.module.css, MovieGrid.test.tsx
+    Loader/         Loader.tsx, Loader.module.css, Loader.test.tsx
+    ErrorMessage/   ErrorMessage.tsx, ErrorMessage.module.css, ErrorMessage.test.tsx
+    MovieModal/     MovieModal.tsx, MovieModal.module.css, MovieModal.test.tsx
+  services/
+    movieService.ts fetchMovies({ query, page, signal }) — axios call to TMDB /search/movie
+  types/
+    movie.ts        Movie and MovieSearchResponse interfaces
+  utils/
+    tmdbImages.ts   TMDB image URL builders + null fallbacks
+  test/
+    setup.ts        Vitest + jest-dom setup
+    fixtures.ts     shared Movie fixtures and typed search responses
+  index.css
+  main.tsx
+  vite-env.d.ts
+```
+
+Every component is a separate folder with a `.tsx` file and a matching `.module.css` file, exported
+with `export default`. Shared component props use `interface ...Props`; event handlers are typed.
+
+## Stack
+
+Vite, React 19, TypeScript (strict mode), TanStack Query v5, React Paginate, axios, react-hot-toast,
+modern-normalize, CSS Modules, Prettier, Vitest + React Testing Library (jsdom).
+
+## Setup
+
+```sh
+npm ci
+cp .env.example .env.local   # then paste the real TMDB "API Read Access Token"
+npm run dev
+```
+
+Get the token at <https://www.themoviedb.org/settings/api> (API Read Access Token, v4 auth).
+`.env.local` is git-ignored.
+
+## Scripts
+
+```sh
+npm run dev          # local dev server
+npm run build        # type-check + production build
+npm run typecheck    # tsc only
+npm run test         # Vitest unit/component tests (single run)
+npm run test:watch   # Vitest in watch mode
+npm run preview      # preview the production build
+npm run format       # format with Prettier
+npm run format:check # verify formatting
+```
+
+## Implementation notes
+
+1. `src/types/movie.ts` — `Movie` plus the TMDB search response
+   `{ page, results, total_pages, total_results }`.
+2. `src/services/movieService.ts` — typed `FetchMoviesParams` (`query`, `page`, optional `signal`),
+   axios GET with the bearer token and a consumed `AbortSignal`.
+3. `src/main.tsx` — a single module-scoped `QueryClient` with `staleTime` 5 minutes, `gcTime`
+   10 minutes, one retry and no refetch on window focus.
+4. `src/components/App/App.tsx` — `useQuery` with the query+page key. Previous page data is used as a
+   placeholder only when the query matches, so page changes do not blank the screen but a new search
+   never shows old-query films. When a page request fails, the cached page count keeps pagination
+   usable.
+5. Cancellation is observer-driven: TanStack Query's `signal` is passed to axios, and an unobserved
+   superseded request is aborted without manual `cancelQueries` wiring.
+6. `forcePage` is clamped to the current page count so a search reset or in-flight refetch can never
+   point outside the available pages.
+7. `MovieModal` is unchanged: portal rendering, focus move/trap/return, `Escape`, close button and
+   backdrop click, body scroll lock.
+
+## Tests
+
+`npm test` runs 49 Vitest + React Testing Library tests in 8 files. App tests render the real `<App/>`
+inside a real `QueryClientProvider` and drive the form and pagination through user-visible roles.
+
+- `tmdbImages` — URL building, null fallbacks.
+- `movieService` — endpoint, query + page params, bearer token, abort signal, `total_pages` response,
+  empty result, error propagation.
+- `SearchBar`, `MovieGrid`, `MovieModal`, `Loader`, `ErrorMessage` — existing markup, toast, keyboard,
+  focus and modal behavior.
+- `App` — initial state; page-1 search; loader; failure vs empty; same-query retry after failure;
+  pagination and page change; previous page kept during the next page request; new-query reset without
+  stale films; observer-driven abort of a superseded request; cached-page revisit without a request;
+  same-query reset from a later page; same-query refetch; pagination recovery after a page failure;
+  modal keyboard open/close after pagination.
+
+All App tests use mocked service responses and a `retry: false` test `QueryClient`; no network or
+token is needed.
+
+## Verification (2026-12-12)
+
+Run locally in this checkout:
+
+| Check                              | Result                                                                       |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| `npm ci`                           | Passed; 135 packages, 0 vulnerabilities                                      |
+| `npm run typecheck`                | Passed                                                                       |
+| `npm run test`                     | Passed; 8 files, 49 tests                                                    |
+| `npm run build`                    | Passed; Vite production build                                                |
+| `npm run format:check`             | Passed                                                                       |
+| Browser console / end-to-end smoke | **Not run** — no fully mocked harness browser flow was executed in this pass |
+
+`npm ci` emitted pre-existing `EBADENGINE` warnings for `jsdom@31.0.0` and `vitest@5.1.0` because the
+local Node is v25.9.0; the test suite still passed. No live TMDB request, token, GitHub remote,
+Vercel deployment or LMS submission was performed. Those remain external to this checkout.
