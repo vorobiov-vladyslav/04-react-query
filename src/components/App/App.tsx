@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Toaster, toast } from 'react-hot-toast';
-import ReactPaginate from 'react-paginate';
+import paginateModule from 'react-paginate';
 import ErrorMessage from '../ErrorMessage/ErrorMessage';
 import Loader from '../Loader/Loader';
 import MovieGrid from '../MovieGrid/MovieGrid';
@@ -10,6 +10,12 @@ import SearchBar from '../SearchBar/SearchBar';
 import { fetchMovies } from '../../services/movieService';
 import type { Movie, MovieSearchResponse } from '../../types/movie';
 import css from './App.module.css';
+
+// react-paginate 8.x ships UMD; some production bundlers preserve its wrapper.
+const ReactPaginate =
+  typeof paginateModule === 'function'
+    ? paginateModule
+    : (paginateModule as { default: typeof paginateModule }).default;
 
 export default function App() {
   const [query, setQuery] = useState('');
