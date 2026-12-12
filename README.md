@@ -26,7 +26,7 @@ paginate them with React Paginate.
   `No movies found for your request.` toast.
 - Submitting the same query again refetches it, including immediately after a visible API failure.
 
-The API read token is provided through `VITE_TMDB_TOKEN`; it is never hardcoded. TMDB can return
+The API read token is provided through the server-only `TMDB_API_READ_TOKEN`; it is not exposed to the browser. TMDB can return
 `null` for `poster_path`/`backdrop_path`, in which case local placeholders are rendered.
 
 ## Required structure
@@ -41,7 +41,7 @@ src/
     ErrorMessage/   ErrorMessage.tsx, ErrorMessage.module.css, ErrorMessage.test.tsx
     MovieModal/     MovieModal.tsx, MovieModal.module.css, MovieModal.test.tsx
   services/
-    movieService.ts fetchMovies({ query, page, signal }) — axios call to TMDB /search/movie
+    movieService.ts fetchMovies({ query, page, signal }) — axios call to same-origin /api/movies
   types/
     movie.ts        Movie and MovieSearchResponse interfaces
   utils/
@@ -64,6 +64,8 @@ modern-normalize, CSS Modules, Prettier, Vitest + React Testing Library (jsdom).
 
 ## Setup
 
+Use Node.js 24.15 or newer in the 24.x release line.
+
 ```sh
 npm ci
 cp .env.example .env.local   # then paste the real TMDB "API Read Access Token"
@@ -71,7 +73,16 @@ npm run dev
 ```
 
 Get the token at <https://www.themoviedb.org/settings/api> (API Read Access Token, v4 auth).
-`.env.local` is git-ignored.
+`.env.local` is git-ignored. The Vite dev and preview servers mount the same movie API handler as production.
+
+For [Vercel](https://vercel.com/docs/functions/runtimes/node-js), select the Vite preset and Node.js 24.x.
+In the project settings, set `TMDB_API_READ_TOKEN` as a server-side sensitive environment variable
+for Production (and Preview only if needed), then deploy. Do not prefix it with `VITE_`.
+
+`api/movies.ts` accepts only GET with a nonempty movie query and page 1–500. It forwards requests only
+to TMDB's movie-search endpoint, keeps the bearer token on the server, omits upstream error details,
+and sets a short cache lifetime on successful responses. As with any public demo, review usage and rate limits
+before promoting or sharing it broadly.
 
 ## Scripts
 
@@ -91,7 +102,7 @@ npm run format:check # verify formatting
 1. `src/types/movie.ts` — `Movie` plus the TMDB search response
    `{ page, results, total_pages, total_results }`.
 2. `src/services/movieService.ts` — typed `FetchMoviesParams` (`query`, `page`, optional `signal`),
-   axios GET with the bearer token and a consumed `AbortSignal`.
+   axios GET to the same-origin movie endpoint and a consumed `AbortSignal`. The server adds the bearer token.
 3. `src/main.tsx` — a single module-scoped `QueryClient` with `staleTime` 5 minutes, `gcTime`
    10 minutes, one retry and no refetch on window focus.
 4. `src/components/App/App.tsx` — `useQuery` with the query+page key. Previous page data is used as a
@@ -107,12 +118,13 @@ npm run format:check # verify formatting
 
 ## Tests
 
-`npm test` runs 49 Vitest + React Testing Library tests in 8 files. App tests render the real `<App/>`
+`npm test` runs Vitest and React Testing Library. App tests render the real `<App/>`
 inside a real `QueryClientProvider` and drive the form and pagination through user-visible roles.
 
 - `tmdbImages` — URL building, null fallbacks.
-- `movieService` — endpoint, query + page params, bearer token, abort signal, `total_pages` response,
+- `movieService` — endpoint without a browser bearer token, query + page params, abort signal, `total_pages` response,
   empty result, error propagation.
+- `movies-api` — server-side token, fixed upstream, input checks, response filtering, and failure handling.
 - `SearchBar`, `MovieGrid`, `MovieModal`, `Loader`, `ErrorMessage` — existing markup, toast, keyboard,
   focus and modal behavior.
 - `App` — initial state; page-1 search; loader; failure vs empty; same-query retry after failure;
@@ -124,19 +136,9 @@ inside a real `QueryClientProvider` and drive the form and pagination through us
 All App tests use mocked service responses and a `retry: false` test `QueryClient`; no network or
 token is needed.
 
-## Verification (2026-12-12)
+## Verification
 
-Run locally in this checkout:
-
-| Check                              | Result                                                                       |
-| ---------------------------------- | ---------------------------------------------------------------------------- |
-| `npm ci`                           | Passed; 135 packages, 0 vulnerabilities                                      |
-| `npm run typecheck`                | Passed                                                                       |
-| `npm run test`                     | Passed; 8 files, 49 tests                                                    |
-| `npm run build`                    | Passed; Vite production build                                                |
-| `npm run format:check`             | Passed                                                                       |
-| Browser console / end-to-end smoke | **Not run** — no fully mocked harness browser flow was executed in this pass |
-
-`npm ci` emitted pre-existing `EBADENGINE` warnings for `jsdom@31.0.0` and `vitest@5.1.0` because the
-local Node is v25.9.0; the test suite still passed. No live TMDB request, token, GitHub remote,
-Vercel deployment or LMS submission was performed. Those remain external to this checkout.
+Run `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run format:check`.
+Tests use synthetic TMDB responses, so they do not need a token. To verify a configured deployment,
+open it while signed out, search for a movie with multiple result pages, open page 2, start a new search,
+and check a no-results query.

@@ -7,23 +7,20 @@ export interface FetchMoviesParams {
   signal?: AbortSignal;
 }
 
-const TMDB_SEARCH_URL = 'https://api.themoviedb.org/3/search/movie';
+const MOVIE_SEARCH_URL = '/api/movies';
 
 export async function fetchMovies({
   query,
   page,
   signal,
 }: FetchMoviesParams): Promise<MovieSearchResponse> {
-  const token = import.meta.env.VITE_TMDB_TOKEN;
-
   const response: AxiosResponse<MovieSearchResponse> =
-    await axios.get<MovieSearchResponse>(TMDB_SEARCH_URL, {
+    await axios.get<MovieSearchResponse>(MOVIE_SEARCH_URL, {
       params: {
         query,
         page,
       },
       headers: {
-        Authorization: `Bearer ${token}`,
         accept: 'application/json',
       },
       signal,

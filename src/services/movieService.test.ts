@@ -1,5 +1,5 @@
 import type { AxiosResponse } from 'axios';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MOVIES, makeSearchResponse } from '../test/fixtures';
 import type { MovieSearchResponse } from '../types/movie';
 import { fetchMovies } from './movieService';
@@ -18,14 +18,9 @@ const axiosResponse = (
 describe('fetchMovies', () => {
   beforeEach(() => {
     getMock.mockReset();
-    vi.stubEnv('VITE_TMDB_TOKEN', 'test-token');
   });
 
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it('requests the TMDB search endpoint with query, page and bearer token', async () => {
+  it('requests the same-origin movie search endpoint without a browser token', async () => {
     const payload = makeSearchResponse(MOVIES, {
       page: 2,
       total_pages: 7,
@@ -39,27 +34,13 @@ describe('fetchMovies', () => {
     expect(response.total_pages).toBe(7);
     expect(getMock).toHaveBeenCalledTimes(1);
     expect(getMock).toHaveBeenCalledWith(
-      'https://api.themoviedb.org/3/search/movie',
+      '/api/movies',
       expect.objectContaining({
         params: { query: 'batman', page: 2 },
         headers: {
-          Authorization: 'Bearer test-token',
           accept: 'application/json',
         },
       }),
-    );
-  });
-
-  it('reads the token from the environment at request time', async () => {
-    getMock.mockResolvedValue(
-      axiosResponse(makeSearchResponse([], { total_pages: 0 })),
-    );
-    vi.stubEnv('VITE_TMDB_TOKEN', 'another-token');
-
-    await fetchMovies({ query: 'batman', page: 1 });
-
-    expect(getMock.mock.calls[0][1].headers.Authorization).toBe(
-      'Bearer another-token',
     );
   });
 
