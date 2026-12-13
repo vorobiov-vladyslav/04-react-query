@@ -1,5 +1,12 @@
 import axios, { type AxiosResponse } from 'axios';
-import type { MovieSearchResponse } from '../types/movie';
+import type { Movie } from '../types/movie.js';
+
+export interface MovieSearchResponse {
+  page: number;
+  results: Movie[];
+  total_pages: number;
+  total_results: number;
+}
 
 export interface FetchMoviesParams {
   query: string;

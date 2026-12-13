@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { Movie, MovieSearchResponse } from '../src/types/movie.js';
+import type { MovieSearchResponse } from '../src/services/movieService.js';
+import type { Movie } from '../src/types/movie.js';
 
 const TMDB_SEARCH = 'https://api.themoviedb.org/3/search/movie';
 const MAX_PAGE = 500;

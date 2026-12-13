@@ -1,4 +1,5 @@
-import type { Movie, MovieSearchResponse } from '../types/movie';
+import type { MovieSearchResponse } from '../services/movieService';
+import type { Movie } from '../types/movie';
 
 const batmanBegins: Movie = {
   id: 101,

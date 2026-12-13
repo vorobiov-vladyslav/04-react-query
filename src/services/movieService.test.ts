@@ -1,7 +1,7 @@
 import type { AxiosResponse } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MOVIES, makeSearchResponse } from '../test/fixtures';
-import type { MovieSearchResponse } from '../types/movie';
+import type { MovieSearchResponse } from './movieService';
 import { fetchMovies } from './movieService';
 
 const { getMock } = vi.hoisted(() => ({ getMock: vi.fn() }));

@@ -7,8 +7,11 @@ import Loader from '../Loader/Loader';
 import MovieGrid from '../MovieGrid/MovieGrid';
 import MovieModal from '../MovieModal/MovieModal';
 import SearchBar from '../SearchBar/SearchBar';
-import { fetchMovies } from '../../services/movieService';
-import type { Movie, MovieSearchResponse } from '../../types/movie';
+import {
+  fetchMovies,
+  type MovieSearchResponse,
+} from '../../services/movieService';
+import type { Movie } from '../../types/movie';
 import css from './App.module.css';
 
 // react-paginate 8.x ships UMD; some production bundlers preserve its wrapper.

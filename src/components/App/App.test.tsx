@@ -8,7 +8,10 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchMovies } from '../../services/movieService';
+import {
+  fetchMovies,
+  type MovieSearchResponse,
+} from '../../services/movieService';
 import {
   BATMAN_BEGINS,
   MOVIES,
@@ -17,7 +20,6 @@ import {
   THE_DARK_KNIGHT,
   makeSearchResponse,
 } from '../../test/fixtures';
-import type { MovieSearchResponse } from '../../types/movie';
 import App from './App';
 
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));

@@ -26,8 +26,10 @@ paginate them with React Paginate.
   `No movies found for your request.` toast.
 - Submitting the same query again refetches it, including immediately after a visible API failure.
 
-The API read token is provided through the server-only `TMDB_API_READ_TOKEN`; it is not exposed to the browser. TMDB can return
-`null` for `poster_path`/`backdrop_path`, in which case local placeholders are rendered.
+The browser calls the same-origin `/api/movies` endpoint without a TMDB credential. The server
+handler in `api/movies.ts` reads `TMDB_API_READ_TOKEN` and adds `Authorization: Bearer …` to its
+request to TMDB. This keeps the credential out of the browser bundle and browser requests. TMDB
+can return `null` for `poster_path`/`backdrop_path`, in which case local placeholders are rendered.
 
 ## Required structure
 
@@ -41,9 +43,9 @@ src/
     ErrorMessage/   ErrorMessage.tsx, ErrorMessage.module.css, ErrorMessage.test.tsx
     MovieModal/     MovieModal.tsx, MovieModal.module.css, MovieModal.test.tsx
   services/
-    movieService.ts fetchMovies({ query, page, signal }) — axios call to same-origin /api/movies
+    movieService.ts fetchMovies({ query, page, signal }) and MovieSearchResponse
   types/
-    movie.ts        Movie and MovieSearchResponse interfaces
+    movie.ts        Movie interface
   utils/
     tmdbImages.ts   TMDB image URL builders + null fallbacks
   test/
