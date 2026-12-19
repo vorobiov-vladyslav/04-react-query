@@ -20,5 +20,10 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "api/**/*.ts", "tests/**/*.ts"]
+  "include": [
+    "vite.config.ts",
+    "src/vite-env.d.ts",
+    "api/**/*.ts",
+    "tests/**/*.ts"
+  ]
 }

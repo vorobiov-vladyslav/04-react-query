@@ -1,0 +1,3 @@
+{
+  "buildCommand": "VITE_TMDB_TOKEN= npm run build"
+}

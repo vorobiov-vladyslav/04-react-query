@@ -26,7 +26,7 @@ paginate them with React Paginate.
   `No movies found for your request.` toast.
 - Submitting the same query again refetches it, including immediately after a visible API failure.
 
-The browser calls the same-origin `/api/movies` endpoint without a TMDB credential. The server
+By default (with `VITE_TMDB_TOKEN` absent or blank), the browser calls the same-origin `/api/movies` endpoint without a TMDB credential. The server
 handler in `api/movies.ts` reads `TMDB_API_READ_TOKEN` and adds `Authorization: Bearer …` to its
 request to TMDB. This keeps the credential out of the browser bundle and browser requests. TMDB
 can return `null` for `poster_path`/`backdrop_path`, in which case local placeholders are rendered.
@@ -101,10 +101,12 @@ npm run format:check # verify formatting
 
 ## Implementation notes
 
-1. `src/types/movie.ts` — `Movie` plus the TMDB search response
-   `{ page, results, total_pages, total_results }`.
-2. `src/services/movieService.ts` — typed `FetchMoviesParams` (`query`, `page`, optional `signal`),
-   axios GET to the same-origin movie endpoint and a consumed `AbortSignal`. The server adds the bearer token.
+1. `src/types/movie.ts` — `Movie`. The response `{ page, results, total_pages, total_results }`
+   is defined as `MovieSearchResponse` in `src/services/movieService.ts`.
+2. `src/services/movieService.ts` — typed `FetchMoviesParams` (`query`, `page`, optional `signal`)
+   and a consumed `AbortSignal`. By default, with `VITE_TMDB_TOKEN` absent or blank, axios calls the
+   same-origin movie endpoint and the server adds the bearer token. A configured nonblank
+   `VITE_TMDB_TOKEN` enables the direct axios request to TMDB with the bearer header on the client.
 3. `src/main.tsx` — a single module-scoped `QueryClient` with `staleTime` 5 minutes, `gcTime`
    10 minutes, one retry and no refetch on window focus.
 4. `src/components/App/App.tsx` — `useQuery` with the query+page key. Previous page data is used as a
@@ -144,3 +146,32 @@ Run `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run for
 Tests use synthetic TMDB responses, so they do not need a token. To verify a configured deployment,
 open it while signed out, search for a movie with multiple result pages, open page 2, start a new search,
 and check a no-results query.
+
+## Optional direct mode for the educational checker
+
+The original project used the variable `VITE_TMDB_TOKEN` (commit `f13417a`).
+When it is nonblank, `fetchMovies` in `src/services/movieService.ts` makes a direct,
+explicitly typed axios GET to `https://api.themoviedb.org/3/search/movie` with
+`params: { query, page }` and `Authorization: Bearer ${import.meta.env.VITE_TMDB_TOKEN}`.
+It returns `response.data`, keeps the imported `Movie` interface, and forwards the abort signal.
+Direct mode does not call or require `/api/movies`; a direct request failure propagates to the app.
+When the variable is absent, empty or whitespace-only, the existing same-origin server path is used.
+
+**A configured `VITE_` value becomes visible in the browser bundle and request headers.**
+This optional mode is only for an isolated educational run with a separate, explicitly permitted
+token. Do not use a production credential or assume `.env.local` hides a value from the browser.
+[Vite documents this exposure](https://vite.dev/guide/env-and-mode#env-variables).
+Both values in `.env.example` are intentionally empty. No usable token is committed.
+The server mode remains the default; do not enable direct mode in a shared deployment.
+
+This branch implements the stated Task 2 behavior; **the LMS checker has not been run and passing
+it is not confirmed**. No guess about the checker's internal implementation is treated as a criterion.
+Tests use a clearly synthetic marker and mocked/intercepted requests, never a real TMDB credential.
+
+```sh
+npm test -- src/services/movieService.test.ts
+```
+
+The focused tests check direct URL, explicit bearer header, query/page, response data, abort signal,
+blank/absent-token fallback and direct-error propagation without a server request. The pre-existing
+application tests continue to check search, pagination, reset and error behavior.

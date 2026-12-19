@@ -21,6 +21,24 @@ export async function fetchMovies({
   page,
   signal,
 }: FetchMoviesParams): Promise<MovieSearchResponse> {
+  // Opt-in educational mode. VITE_ values are public in the browser bundle.
+  if (import.meta.env.VITE_TMDB_TOKEN?.trim()) {
+    const response: AxiosResponse<MovieSearchResponse> =
+      await axios.get<MovieSearchResponse>(
+        'https://api.themoviedb.org/3/search/movie',
+        {
+          params: { query, page },
+          headers: {
+            accept: 'application/json',
+            Authorization: `Bearer ${import.meta.env.VITE_TMDB_TOKEN}`,
+          },
+          signal,
+        },
+      );
+
+    return response.data;
+  }
+
   const response: AxiosResponse<MovieSearchResponse> =
     await axios.get<MovieSearchResponse>(MOVIE_SEARCH_URL, {
       params: {
